@@ -1,0 +1,3 @@
+# Data-access layer: functions that read/write the database.
+# Keeping DB queries here (instead of in services) means the rest of the app
+# never talks to Mongoose directly. Empty for now.

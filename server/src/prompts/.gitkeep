@@ -1,0 +1,3 @@
+# Gemini prompt templates live here as plain strings/files.
+# Keeping prompts out of the service code makes them easy to read and tweak.
+# Empty for now — no AI integration in the initial setup.
