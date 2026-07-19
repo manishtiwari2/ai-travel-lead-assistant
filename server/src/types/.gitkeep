@@ -1,0 +1,3 @@
+# Shared JSDoc typedefs / constants that describe core data shapes
+# (e.g. the Lead object). Useful for editor autocomplete without adding
+# TypeScript. Empty for now.
