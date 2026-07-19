@@ -1,2 +1,0 @@
-# Zod schemas that validate incoming request bodies live here.
-# Empty for now — no request payloads to validate in the initial setup.
