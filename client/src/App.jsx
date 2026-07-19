@@ -15,6 +15,7 @@ export default function App() {
   const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', content }
   const [lead, setLead] = useState(null); // { customer, travel } from the latest reply
   const [intent, setIntent] = useState(null); // { shouldAskContact, intentLevel, reason }
+  const [qualification, setQualification] = useState(null); // { leadScore, confidence, qualified, reason, summary }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   // A stable id for this conversation, generated once. The backend uses it to
@@ -37,6 +38,7 @@ export default function App() {
       setMessages([...nextMessages, { role: 'assistant', content: data.reply }]);
       setLead(data.leadData);
       setIntent(data.intent);
+      setQualification(data.qualification);
     } catch (err) {
       // Prefer the backend's message; fall back to a friendly generic one.
       const message =
@@ -53,7 +55,12 @@ export default function App() {
 
       <main className="flex flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
         <ChatArea messages={messages} loading={loading} error={error} onSend={handleSend} />
-        <LeadPanel lead={lead} intent={intent} />
+        <LeadPanel
+          lead={lead}
+          intent={intent}
+          qualification={qualification}
+          conversationId={conversationId}
+        />
       </main>
     </div>
   );

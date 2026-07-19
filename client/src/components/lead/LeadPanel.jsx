@@ -3,7 +3,7 @@
  * `intent` state that App updates after every reply, so it stays in sync with
  * the conversation. Missing values render as "Not provided".
  */
-export default function LeadPanel({ lead, intent }) {
+export default function LeadPanel({ lead, intent, qualification, conversationId }) {
   const customer = lead?.customer ?? {};
   const travel = lead?.travel ?? {};
 
@@ -18,6 +18,7 @@ export default function LeadPanel({ lead, intent }) {
           <Field label="Name" value={customer.name} />
           <Field label="Phone" value={customer.phone} />
           <Field label="Email" value={customer.email} />
+          <Field label="Conversation ID" value={conversationId} />
         </Section>
 
         <Section title="Travel">
@@ -31,13 +32,23 @@ export default function LeadPanel({ lead, intent }) {
           <Field label="Special Requirements" value={travel.specialRequirements} />
         </Section>
 
+        <Section title="AI Qualification">
+          <Field label="Lead Score" value={qualification?.leadScore} />
+          <Field label="Confidence" value={qualification?.confidence} />
+          <Field
+            label="Qualified"
+            value={qualification ? (qualification.qualified ? 'Yes' : 'No') : undefined}
+          />
+          <Field label="Reason for Qualification" value={qualification?.reason} />
+          <Field label="Summary of Customer Requirements" value={qualification?.summary} />
+        </Section>
+
         <Section title="Intent">
           <Field label="Intent Level" value={intent?.intentLevel} />
           <Field
             label="Should Ask Contact"
             value={intent ? (intent.shouldAskContact ? 'Yes' : 'No') : undefined}
           />
-          <Field label="Reason" value={intent?.reason} />
         </Section>
       </div>
     </aside>
