@@ -17,6 +17,9 @@ export default function App() {
   const [intent, setIntent] = useState(null); // { shouldAskContact, intentLevel, reason }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // A stable id for this conversation, generated once. The backend uses it to
+  // store a single lead per conversation.
+  const [conversationId] = useState(() => crypto.randomUUID());
 
   async function handleSend(text) {
     // Show the user's message immediately, then send the full history.
@@ -29,6 +32,7 @@ export default function App() {
       const data = await sendChatMessage({
         conversationHistory: nextMessages,
         currentLead: lead,
+        conversationId,
       });
       setMessages([...nextMessages, { role: 'assistant', content: data.reply }]);
       setLead(data.leadData);
