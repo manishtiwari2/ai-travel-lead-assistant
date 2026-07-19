@@ -1,20 +1,55 @@
+import { useState } from 'react';
+
 import Header from './components/layout/Header.jsx';
 import ChatArea from './components/chat/ChatArea.jsx';
 import LeadPanel from './components/lead/LeadPanel.jsx';
+import { sendChatMessage } from './services/chatApi.js';
 
 /**
- * Top-level layout: a fixed header, then a two-column body.
- * Left column is the chat; right column is the lead-info panel.
- * Both columns are placeholders for now.
+ * The chat page. Owns all shared state with plain React state and passes it
+ * down: ChatArea renders the conversation, LeadPanel shows what's been
+ * extracted. Both read from the same state, so the panel updates in step with
+ * every assistant reply.
  */
 export default function App() {
+  const [messages, setMessages] = useState([]); // { role: 'user' | 'assistant', content }
+  const [lead, setLead] = useState(null); // { customer, travel } from the latest reply
+  const [intent, setIntent] = useState(null); // { shouldAskContact, intentLevel, reason }
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSend(text) {
+    // Show the user's message immediately, then send the full history.
+    const nextMessages = [...messages, { role: 'user', content: text }];
+    setMessages(nextMessages);
+    setLoading(true);
+    setError(null);
+
+    try {
+      const data = await sendChatMessage({
+        conversationHistory: nextMessages,
+        currentLead: lead,
+      });
+      setMessages([...nextMessages, { role: 'assistant', content: data.reply }]);
+      setLead(data.leadData);
+      setIntent(data.intent);
+    } catch (err) {
+      // Prefer the backend's message; fall back to a friendly generic one.
+      const message =
+        err.response?.data?.message || 'Sorry, something went wrong. Please try again.';
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="flex h-screen flex-col bg-slate-100 text-slate-900">
       <Header />
 
-      <main className="flex flex-1 gap-4 overflow-hidden p-4">
-        <ChatArea />
-        <LeadPanel />
+      <main className="flex flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
+        <ChatArea messages={messages} loading={loading} error={error} onSend={handleSend} />
+        <LeadPanel lead={lead} intent={intent} />
       </main>
     </div>
   );

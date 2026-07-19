@@ -1,19 +1,66 @@
 /**
- * Lead information panel placeholder.
- *
- * Later this shows the fields captured so far (destination, dates, travellers,
- * budget, name, phone, lead score, and so on) as the conversation progresses.
- * For now it just reserves the layout space.
+ * Shows what the assistant has captured so far. It reads the same `lead` and
+ * `intent` state that App updates after every reply, so it stays in sync with
+ * the conversation. Missing values render as "Not provided".
  */
-export default function LeadPanel() {
+export default function LeadPanel({ lead, intent }) {
+  const customer = lead?.customer ?? {};
+  const travel = lead?.travel ?? {};
+
   return (
-    <aside className="flex w-80 flex-col rounded-lg border border-slate-200 bg-white p-6">
-      <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-slate-400">
+    <aside className="flex min-h-0 flex-col overflow-y-auto rounded-lg border border-slate-200 bg-white md:w-80 md:shrink-0">
+      <h2 className="border-b border-slate-200 px-6 py-3 text-sm font-medium uppercase tracking-wide text-slate-400">
         Lead Information
       </h2>
-      <div className="flex flex-1 items-center justify-center text-center text-slate-400">
-        Captured lead details will appear here
+
+      <div className="space-y-4 px-6 py-4">
+        <Section title="Customer">
+          <Field label="Name" value={customer.name} />
+          <Field label="Phone" value={customer.phone} />
+          <Field label="Email" value={customer.email} />
+        </Section>
+
+        <Section title="Travel">
+          <Field label="Destination" value={travel.destination} />
+          <Field label="Departure City" value={travel.departureCity} />
+          <Field label="Travel Date" value={travel.travelDate} />
+          <Field label="Travellers" value={travel.travellers} />
+          <Field label="Budget" value={travel.budget} />
+          <Field label="Duration" value={travel.duration} />
+          <Field label="Trip Type" value={travel.tripType} />
+          <Field label="Special Requirements" value={travel.specialRequirements} />
+        </Section>
+
+        <Section title="Intent">
+          <Field label="Intent Level" value={intent?.intentLevel} />
+          <Field
+            label="Should Ask Contact"
+            value={intent ? (intent.shouldAskContact ? 'Yes' : 'No') : undefined}
+          />
+          <Field label="Reason" value={intent?.reason} />
+        </Section>
       </div>
     </aside>
+  );
+}
+
+function Section({ title, children }) {
+  return (
+    <div>
+      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</h3>
+      <div className="divide-y divide-slate-100">{children}</div>
+    </div>
+  );
+}
+
+function Field({ label, value }) {
+  const isEmpty = value === null || value === undefined || value === '';
+  return (
+    <div className="flex justify-between gap-4 py-1 text-sm">
+      <span className="shrink-0 text-slate-500">{label}</span>
+      <span className={`text-right ${isEmpty ? 'text-slate-400' : 'text-slate-800'}`}>
+        {isEmpty ? 'Not provided' : value}
+      </span>
+    </div>
   );
 }
