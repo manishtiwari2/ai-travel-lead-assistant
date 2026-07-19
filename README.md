@@ -20,6 +20,14 @@ backend scores the lead and persists it. Responsibility is split cleanly:
 
 ---
 
+## Live Demo
+
+- **Frontend:** https://ai-travel-lead-assistant.vercel.app/
+- **Backend API:** https://ai-travel-lead-assistant.onrender.com/
+- **Health check:** https://ai-travel-lead-assistant.onrender.com/api/health
+
+---
+
 ## Tech Stack
 
 - **Frontend** — React + Vite, Tailwind CSS v4
