@@ -55,12 +55,7 @@ export default function App() {
 
       <main className="flex flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
         <ChatArea messages={messages} loading={loading} error={error} onSend={handleSend} />
-        <LeadPanel
-          lead={lead}
-          intent={intent}
-          qualification={qualification}
-          conversationId={conversationId}
-        />
+        <LeadPanel lead={lead} intent={intent} qualification={qualification} />
       </main>
     </div>
   );
