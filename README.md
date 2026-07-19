@@ -5,10 +5,6 @@ their trip requirements, remembers context across the conversation, and detects 
 conversation shows enough buying intent to become a **qualified sales lead** — capturing
 complete contact and trip details for follow-up by a human travel consultant.
 
-The core idea: it's not just a travel Q&A bot. It **detects intent**, **scores the
-opportunity**, and **captures a structured lead** the moment there's enough to act on —
-without asking for contact details too early.
-
 ---
 
 ## Table of Contents
@@ -61,8 +57,8 @@ consistent — the LLM never invents a score.
   backend, mapped to a `Low` / `Medium` / `High` confidence band.
 - **Automatic lead qualification & creation** — a lead is stored only when it has a name,
   a phone number, and a score of at least 70. One lead per conversation (no duplicates).
-- **Live lead panel** — a side panel shows every captured field in real time, so you can
-  see at a glance what the assistant knows without re-reading the chat.
+- **Live lead panel** — a side panel shows the captured customer/travel fields plus the
+  backend qualification result (score, confidence, qualified, reason, summary) in real time.
 - **Robust error handling** — malformed AI output is never returned; the UI shows friendly
   errors and never crashes.
 
@@ -103,9 +99,6 @@ Route ──► Controller ──► chat.service  ──► Gemini (conversatio
   response, so neither a bad client nor a bad model response can corrupt the flow.
 - **Frontend uses React state only** — no Redux/Zustand/Context. All conversation state
   lives in the chat page and flows down as props.
-
-The architecture was intentionally kept simple: no speculative patterns, no layers that
-don't earn their place.
 
 ---
 
@@ -290,7 +283,7 @@ it qualifies.
     }
   },
   "intent": { "shouldAskContact": true, "intentLevel": "High", "reason": "Specific destination, dates and travellers." },
-  "qualification": { "leadScore": 60, "confidence": "Medium", "qualified": false }
+  "qualification": { "leadScore": 65, "confidence": "Medium", "qualified": false }
 }
 ```
 
@@ -315,35 +308,52 @@ scoring explainable, testable, and consistent.
 
 ### Score (0–100)
 
-Each captured field adds a fixed weight. The weights sum to exactly 100:
+The score estimates **how valuable the lead is to the agency** — how likely this person is
+to book, and how ready a consultant is to act on them. It is deliberately **not** a count of
+how many fields are filled: signals are weighted by what they say about buying value, and
+several captured fields carry no weight at all. Buying intent is scored on a graded scale;
+every other signal adds a fixed weight when present. The maximum possible total is exactly 100:
 
-| Signal | Points |
-| --- | --- |
-| Destination | 15 |
-| Travel Date | 15 |
-| Travellers | 10 |
-| Budget | 20 |
-| Trip Type | 10 |
-| High intent (`intentLevel === "High"`) | 10 |
-| Name | 10 |
-| Phone | 10 |
-| **Maximum** | **100** |
+| Signal | Points | Why it signals lead value |
+| --- | --- | --- |
+| Buying intent | **0 / 10 / 20** (Low / Medium / High) | The strongest predictor of whether the trip will actually be booked. The same destination is mentioned by idle browsers and by committed planners — *how* the customer engages is what separates them, so this is the largest single signal and graded, not a one-off bonus. |
+| Budget | 15 | A stated budget marks a serious buyer and sets the revenue the trip is worth to the agency. |
+| Destination | 15 | A concrete destination means a real trip exists to sell, not an idle question. |
+| Travel Date | 15 | A timeframe makes the trip bookable and adds urgency — a consultant can act on it now. |
+| Trip Type | 10 | Honeymoon, family, adventure… shapes the itinerary and confirms a specific trip in mind. |
+| Name | 10 | Contact detail — needed to *reach* the lead and convert it (also a qualification gate, below). |
+| Phone | 10 | Contact detail — the channel a consultant follows up on. |
+| Travellers | 5 | Useful for sizing the itinerary, but a weak buying signal on its own. |
+| **Maximum** | **100** | |
 
-A field counts as present when it is not `null`, `undefined`, or an empty string. Budget
-is weighted highest because a stated budget is the strongest signal of a serious buyer.
+A field counts as present when it is not `null`, `undefined`, or an empty string.
+
+**Deliberately unweighted.** `email`, `departureCity`, `duration`, and `specialRequirements`
+are captured and shown, but add **zero** points: they help *service* a trip but say little
+about whether the lead will convert. Filling them in never inflates the score — which is what
+keeps this a value estimate rather than a field tally.
+
+**Value vs. actionability.** The core trip signals (intent, budget, destination, date)
+dominate, so a lead can be *strong* before it is *complete*: destination + budget + date +
+high intent scores **65 (Medium)** with no other detail. Contact details (name + phone) then
+turn that strong-but-unreachable interest into an actionable lead — adding them pushes the
+same lead to **85 (High)** and lets it qualify for storage. Conversely, contact details with
+no trip behind them stay low (name + phone alone = **20, Low**): a phone number is not, by
+itself, a valuable lead.
 
 ### Confidence
 
 The score maps to a confidence band:
 
-| Score | Confidence |
-| --- | --- |
-| 0 – 40 | Low |
-| 41 – 75 | Medium |
-| 76 – 100 | High |
+| Score | Confidence | Typical lead state |
+| --- | --- | --- |
+| 0 – 40 | Low | Browsing — little or no concrete trip or intent yet. |
+| 41 – 75 | Medium | Planning — a real trip is taking shape and/or intent is building. |
+| 76 – 100 | High | Ready — strong intent plus enough trip detail (and usually contact) to act on. |
 
-Confidence is a human-friendly summary of the same score — a consultant can triage by band
-without reading the number.
+Confidence is a human-friendly banding of the **same** lead score — no separate calculation.
+It exists so a consultant can triage by state (browsing / planning / ready) without reading the
+number; because it is derived directly from the score, it rises and falls in lockstep with it.
 
 ### Qualification (decision to store)
 
@@ -475,9 +485,9 @@ _Not stored._ No name/phone and a low score — the assistant correctly does not
 { "shouldAskContact": false, "intentLevel": "Medium", "reason": "A specific destination, timeframe and party size, but no budget and still undecided." }
 ```
 
-**Qualification** — Score = 15 (destination) + 15 (travel date) + 10 (travellers) + 10 (trip type) = **50 → Medium**
+**Qualification** — Score = 15 (destination) + 15 (travel date) + 10 (trip type) + 5 (travellers) + 10 (medium intent) = **55 → Medium**
 ```json
-{ "leadScore": 50, "confidence": "Medium", "qualified": false }
+{ "leadScore": 55, "confidence": "Medium", "qualified": false }
 ```
 _Not stored._ Genuine interest, but no contact details and score below 70 — the assistant keeps helping rather than pushing for contact.
 
@@ -521,7 +531,7 @@ _Not stored._ Genuine interest, but no contact details and score below 70 — th
 { "shouldAskContact": false, "intentLevel": "High", "reason": "Specific destination, dates, travellers and budget, and contact details now provided." }
 ```
 
-**Qualification** — Score = 15 + 15 (dest, date) + 10 (travellers) + 20 (budget) + 10 (trip type) + 10 (high intent) + 10 + 10 (name, phone) = **100 → High**
+**Qualification** — Score = 15 + 15 (dest, date) + 15 (budget) + 10 (trip type) + 5 (travellers) + 10 + 10 (name, phone) + 20 (high intent) = **100 → High**
 ```json
 { "leadScore": 100, "confidence": "High", "qualified": true }
 ```
@@ -569,8 +579,6 @@ reasonable assumption, write it down, and continue":
   definition, one that has been scored.
 - **Conversation state is in-memory** on the client for the session. There is no
   Conversation/Chat model — only qualified leads are persisted, as the assignment allows.
-- **The lead panel shows extracted fields and intent**, not the score/confidence — those are
-  returned by the API and easy to surface later, but were kept out of the UI to stay focused.
 - **Gemini model defaults to `gemini-2.5-flash`** — fast and free-tier friendly; overridable
   via `GEMINI_MODEL`.
 
@@ -578,15 +586,13 @@ reasonable assumption, write it down, and continue":
 
 ## Future Improvements
 
-- **Surface qualification in the UI** — show live lead score and confidence in the lead panel.
 - **Lead management dashboard** — list/search/filter stored leads (add read endpoints and a
   consultant-facing view).
 - **Persist conversations** — an optional Conversation model to resume sessions and audit
   how a lead was captured.
 - **Normalise fuzzy fields** — parse dates and budgets into typed, comparable values.
-- **Resilience** — retries/backoff and response streaming for Gemini; rate limiting on the API.
-- **Automated test suite in the repo** — the logic was verified with unit + persistence
-  tests during development; these would be committed and wired into CI.
-- **Authentication** — protect the consultant dashboard and lead data.
+- **Automated test suite** — unit tests for scoring/qualification and integration tests for
+  the chat endpoint, wired into CI.
+- **Resilience & auth** — retries/backoff and streaming for Gemini, API rate limiting, and
+  authentication on the lead data.
 - **Deployment** — containerise and deploy the API and frontend; managed MongoDB.
-- **Richer validation** — stronger phone/email normalisation and internationalisation.

@@ -7,16 +7,25 @@ import { Lead } from '../models/Lead.js';
  * deterministic backend logic. Nothing here calls Gemini.
  */
 
-// Points per captured field. They sum to exactly 100.
+// Points per captured field. These plus the maximum intent award (High = 20)
+// sum to exactly 100.
 const SCORE_WEIGHTS = {
   destination: 15,
   travelDate: 15,
-  travellers: 10,
-  budget: 20,
+  travellers: 5,
+  budget: 15,
   tripType: 10,
-  highIntent: 10,
   name: 10,
   phone: 10,
+};
+
+// Buying intent is the single strongest predictor of lead value, so it is
+// scored on a graded scale rather than a one-off bonus: as the customer moves
+// from casually browsing to actively planning, the score rises with them.
+const INTENT_POINTS = {
+  Low: 0,
+  Medium: 10,
+  High: 20,
 };
 
 // Treats null / undefined / '' as missing; any real value (incl. numbers) counts.
@@ -38,7 +47,7 @@ export function calculateLeadScore(leadData, intent) {
   if (has(travel.travellers)) score += SCORE_WEIGHTS.travellers;
   if (has(travel.budget)) score += SCORE_WEIGHTS.budget;
   if (has(travel.tripType)) score += SCORE_WEIGHTS.tripType;
-  if (intent?.intentLevel === 'High') score += SCORE_WEIGHTS.highIntent;
+  score += INTENT_POINTS[intent?.intentLevel] ?? 0;
   if (has(customer.name)) score += SCORE_WEIGHTS.name;
   if (has(customer.phone)) score += SCORE_WEIGHTS.phone;
 
@@ -72,7 +81,12 @@ function buildReason(leadData, intent, score) {
   if (has(customer.name)) present.push('name');
   if (has(customer.phone)) present.push('phone');
 
-  const intentNote = intent?.intentLevel === 'High' ? ', with high buying intent' : '';
+  const intentNote =
+    intent?.intentLevel === 'High'
+      ? ', with high buying intent'
+      : intent?.intentLevel === 'Medium'
+        ? ', with medium buying intent'
+        : '';
   return `Scored ${score}/100 from: ${present.join(', ')}${intentNote}.`;
 }
 
