@@ -97,7 +97,7 @@ function buildSummary(leadData) {
  * conversationId is unique, so this guarantees one lead per conversation
  * instead of duplicates as the chat continues.
  */
-export async function createLead({ conversationId, leadData, intent, score, confidence }) {
+export async function createLead({ conversationId, leadData, score, confidence, reason, summary }) {
   const { customer, travel } = leadData;
 
   const fields = {
@@ -110,8 +110,8 @@ export async function createLead({ conversationId, leadData, intent, score, conf
     qualification: {
       leadScore: score,
       confidence,
-      reason: buildReason(leadData, intent, score),
-      summary: buildSummary(leadData),
+      reason,
+      summary,
     },
   };
 
@@ -132,12 +132,14 @@ export async function qualifyAndPersist({ conversationId, leadData, intent }) {
   const leadScore = calculateLeadScore(leadData, intent);
   const confidence = calculateConfidence(leadScore);
   const qualified = isQualifiedLead(leadData, leadScore);
+  const reason = buildReason(leadData, intent, leadScore);
+  const summary = buildSummary(leadData);
 
   if (qualified && conversationId) {
-    await createLead({ conversationId, leadData, intent, score: leadScore, confidence });
+    await createLead({ conversationId, leadData, score: leadScore, confidence, reason, summary });
   } else if (qualified && !conversationId) {
     console.warn('Lead qualified but no conversationId was provided; skipping persistence.');
   }
 
-  return { leadScore, confidence, qualified };
+  return { leadScore, confidence, qualified, reason, summary };
 }
