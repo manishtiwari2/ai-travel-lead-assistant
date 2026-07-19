@@ -12,6 +12,19 @@ import { z } from 'zod';
  */
 const nullableString = z.string().nullable().default(null);
 
+// Gemini is asked for a whole number, but (like the surrounding fields) it
+// sometimes returns the traveller count as a string ("4", "4 adults"). Pull the
+// leading integer out so a valid reply isn't rejected over a type mismatch;
+// a value with no number becomes null (unknown) rather than failing the whole
+// response. Real numbers and null pass through untouched.
+const travellersField = z.preprocess((value) => {
+  if (typeof value === 'string') {
+    const match = value.match(/\d+/);
+    return match ? Number(match[0]) : null;
+  }
+  return value;
+}, z.number().int().positive().nullable().default(null));
+
 const customerSchema = z.object({
   name: nullableString,
   phone: nullableString,
@@ -22,7 +35,7 @@ const travelSchema = z.object({
   destination: nullableString,
   departureCity: nullableString,
   travelDate: nullableString,
-  travellers: z.number().int().positive().nullable().default(null),
+  travellers: travellersField,
   budget: nullableString,
   duration: nullableString,
   tripType: nullableString,
