@@ -12,7 +12,7 @@ const api = axios.create({
  * { reply, leadData, intent }. Throws on network/HTTP errors; the caller
  * decides how to show them.
  */
-export async function sendChatMessage({ conversationHistory, currentLead }) {
-  const { data } = await api.post('/chat', { conversationHistory, currentLead });
+export async function sendChatMessage({ conversationHistory, currentLead, conversationId }) {
+  const { data } = await api.post('/chat', { conversationHistory, currentLead, conversationId });
   return data;
 }

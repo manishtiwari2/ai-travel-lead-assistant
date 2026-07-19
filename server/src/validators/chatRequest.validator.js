@@ -17,4 +17,7 @@ export const chatRequestSchema = z.object({
     )
     .min(1, 'conversationHistory must contain at least one message'),
   currentLead: z.unknown().optional(),
+  // Stable id for this conversation. Used to persist one lead per conversation
+  // (no duplicates). Optional: without it a qualified lead simply isn't stored.
+  conversationId: z.string().min(1).optional(),
 });
