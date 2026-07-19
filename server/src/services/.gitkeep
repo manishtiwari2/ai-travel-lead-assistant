@@ -1,2 +1,0 @@
-# Business logic lives here (e.g. chat handling, lead scoring).
-# Services orchestrate repositories, prompts, and the AI client. Empty for now.
